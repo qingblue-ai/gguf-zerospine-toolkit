@@ -1,0 +1,13 @@
+Qwen4-35B-A3B-ZeroSpine-256K
+Copyright (c) 2026 QingBlue (青蓝 · https://qing.blue · @qingblue-ai)
+
+Licensed under the Apache License, Version 2.0 (the 'License').
+Pursuant to Section 4(d) of the Apache License 2.0, this distribution includes
+derivative weight/code transformations built upon the following verified permissive works:
+
+- Qwen/Qwen4-35B-A3B (Apache-2.0, ref=verified-upstream): Base MoE foundation weights & tokenizer
+- ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF (Apache-2.0, ref=verified-upstream): IQ3_S Hessian RCO expert quantization backbone
+- jamesarslan/Qwen4-35B-A3B-Pi-Agent-LoRA (Apache-2.0, ref=verified-upstream): Grassmann orthogonal spine adapter lineage
+- wolfiesch/Qwen4-35B-A3B-omp-v3-lora (Apache-2.0, ref=verified-upstream): Grassmann orthogonal spine adapter lineage
+- nokeepai/Qwen4-35B-A3B-Unbound (Apache-2.0, ref=verified-upstream): k=96 coding null-space lm_head Q6_K projection
+- DAGWorks-Inc/burr (MIT, ref=d55f80c52ed9): Cold-vault verified state-machine reference
