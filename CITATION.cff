@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use gguf-zerospine-toolkit or libgguf_ple_thp_preload.so in your systems or research, please cite it as below."
+title: "gguf-zerospine-toolkit: Streaming GGUF v3 Q8_0-Spine Patcher and Linux PLE MADV_RANDOM Preload Accelerator"
+authors:
+  - name: "QingBlue AI (青蓝)"
+    website: "https://qing.blue"
+date-released: "2026-12-12"
+version: "1.0.0"
+license: "Apache-2.0"
+repository-code: "https://github.com/qingblue-ai/gguf-zerospine-toolkit"
+url: "https://github.com/qingblue-ai/gguf-zerospine-toolkit"
