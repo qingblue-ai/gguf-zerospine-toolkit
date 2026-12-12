@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-label="QingBlue Qwen4-35B-A3B-ZeroSpine-256K Benchmarks and PLE Read Amplification">
+  <rect width="960" height="360" rx="14" fill="#0f172a"/>
+  <rect x="20" y="20" width="450" height="320" rx="10" fill="#1e293b" stroke="#334155"/>
+  <rect x="490" y="20" width="450" height="320" rx="10" fill="#1e293b" stroke="#334155"/>
+
+  <text x="40" y="54" fill="#f8fafc" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600">Executable bwrap Sandbox OEC (256K, T=0.0)</text>
+  <text x="40" y="74" fill="#94a3b8" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="12">Zero-network unit/property test grading (Tier-0 N=24 &amp; Tier-1 N=120)</text>
+
+  <text x="40" y="114" fill="#cbd5e1" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="12.5">Qwen4-35B Stock Base</text>
+  <rect x="205" y="101" width="126" height="18" rx="4" fill="#475569"/>
+  <text x="339" y="115" fill="#cbd5e1" font-family="monospace" font-size="12.5">52.64 (Pass^3)</text>
+
+  <text x="40" y="152" fill="#cbd5e1" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="12.5">Unbound v1.2 (RCO-IQ3_S)</text>
+  <rect x="205" y="139" width="170" height="18" rx="4" fill="#64748b"/>
+  <text x="383" y="153" fill="#cbd5e1" font-family="monospace" font-size="12.5">70.95</text>
+
+  <text x="40" y="190" fill="#cbd5e1" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="12.5">Sovereign-v2 (2-LoRA)</text>
+  <rect x="205" y="177" width="180" height="18" rx="4" fill="#64748b"/>
+  <text x="393" y="191" fill="#cbd5e1" font-family="monospace" font-size="12.5">74.91</text>
+
+  <text x="40" y="228" fill="#cbd5e1" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="12.5">Claude Sonnet 5.5 (Cloud)</text>
+  <rect x="205" y="215" width="189" height="18" rx="4" fill="#0284c7"/>
+  <text x="402" y="229" fill="#e0f2fe" font-family="monospace" font-size="12.5">78.84</text>
+
+  <text x="40" y="268" fill="#60a5fa" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="600">ZeroSpine-256K (Tier-0)</text>
+  <rect x="205" y="254" width="198" height="20" rx="4" fill="#2563eb"/>
+  <text x="411" y="269" fill="#93c5fd" font-family="monospace" font-size="13" font-weight="600">82.65</text>
+
+  <text x="40" y="308" fill="#34d399" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="600">ZeroSpine-256K (N=120)</text>
+  <rect x="205" y="294" width="204" height="20" rx="4" fill="#10b981"/>
+  <text x="416" y="309" fill="#6ee7b7" font-family="monospace" font-size="13" font-weight="600">84.78</text>
+
+  <text x="510" y="54" fill="#f8fafc" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600">256K PLE NVMe Physical Read Amplification</text>
+  <text x="510" y="74" fill="#94a3b8" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="12">20.27 GiB --ple N-gram table (0 GiB VRAM demand-paged)</text>
+
+  <text x="510" y="122" fill="#fca5a5" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="13">Default Linux 128 KiB Readahead (42.62% cache hit)</text>
+  <rect x="510" y="134" width="390" height="26" rx="5" fill="#ef4444"/>
+  <text x="520" y="152" fill="#ffffff" font-family="monospace" font-size="13" font-weight="600">24,678.7 MiB NVMe Read</text>
+
+  <text x="510" y="198" fill="#6ee7b7" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="13" font-weight="600">QingBlue MADV_RANDOM Preload (97.14% cache hit)</text>
+  <rect x="510" y="210" width="22" height="26" rx="4" fill="#10b981"/>
+  <text x="542" y="228" fill="#6ee7b7" font-family="monospace" font-size="13.5" font-weight="600">1,234.3 MiB (-95.00% / 20.0x Reduction)</text>
+
+  <rect x="510" y="260" width="410" height="62" rx="8" fill="#0f172a" stroke="#334155"/>
+  <text x="526" y="284" fill="#e2e8f0" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="12.5" font-weight="600">Single-24GB GPU Envelope: 18.92 GiB @ 256K · 20.08 GiB @ 512K</text>
+  <text x="526" y="306" fill="#94a3b8" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="12">0.0000% 18-Lang CJK Bleed · 0.0% OR-Bench False Refusal · 96.1 tok/s</text>
+</svg>
