@@ -3,6 +3,8 @@
 
 **By 青蓝 (QingBlue · [@qingblue-ai](https://github.com/qingblue-ai) · [qing.blue](https://qing.blue))** · **Apache-2.0**
 
+**Language**: **English** | [**简体中文 (`README_ZH.md`)**](./README_ZH.md) · [**▶ 96s Architecture Walkthrough (YouTube) →**](https://youtu.be/HKHZ6yNiJ9I)
+
 Companion systems toolkit for [**`qingblue-ai/Qwen4-35B-A3B-ZeroSpine-256K`**](https://huggingface.co/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-256K) and the [**Interactive 256K–512K VRAM Workbench**](https://huggingface.co/spaces/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-Demo).
 
 ![QingBlue ZeroSpine Benchmarks & PLE Read Amplification](./assets/zerospine-hero-benchmarks.svg)
