@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 490" width="1200" height="490" role="img" aria-label="天青色 QingBlue Qwen4-35B-A3B-ZeroSpine-512K Benchmarks">
+  <rect width="1200" height="490" rx="16" fill="#070d19"/>
+  <rect x="18" y="16" width="1164" height="74" rx="12" fill="#0f172a" stroke="#1e293b"/>
+  <text x="38" y="47" fill="#f8fafc" font-family="system-ui,-apple-system,sans-serif" font-size="21" font-weight="700">Qwen4-35B-A3B-ZeroSpine-512K · Single-24GB Pure-GPU 512K Engineering Flagship</text>
+  <text x="38" y="72" fill="#5eead4" font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="600">天青色 (QingBlue · @qingblue-ai · https://qing.blue) · Zero-LoRA Q8_0-Spine + Rank-96 Null-Space Head + 20x NVMe PLE Accelerator</text>
+  <rect x="18" y="104" width="376" height="368" rx="12" fill="#111c2d" stroke="#24354d"/>
+  <text x="36" y="136" fill="#f8fafc" font-family="system-ui,-apple-system,sans-serif" font-size="15.5" font-weight="700">1. Offline bwrap Sandbox OEC (T=0.0)</text>
+  <text x="36" y="156" fill="#94a3b8" font-family="system-ui,-apple-system,sans-serif" font-size="12">Zero-network unit-test grading · 0% 13-gram overlap</text>
+  <text x="36" y="196" fill="#94a3b8" font-family="system-ui,-apple-system,sans-serif" font-size="12.5">Vanilla Qwen4-35B IQ3_S Base</text>
+  <rect x="36" y="205" width="175" height="18" rx="4" fill="#475569"/>
+  <text x="220" y="219" fill="#cbd5e1" font-family="monospace" font-size="13">52.64</text>
+  <text x="36" y="256" fill="#bae6fd" font-family="system-ui,-apple-system,sans-serif" font-size="12.5">Claude Sonnet 5.5 (Closed Ref)</text>
+  <rect x="36" y="265" width="262" height="18" rx="4" fill="#0284c7"/>
+  <text x="306" y="279" fill="#e0f2fe" font-family="monospace" font-size="13">78.84</text>
+  <text x="36" y="316" fill="#7dd3fc" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600">ZeroSpine-512K (Tier-0 256K Blind)</text>
+  <rect x="36" y="325" width="275" height="20" rx="4" fill="#2563eb"/>
+  <text x="319" y="340" fill="#93c5fd" font-family="monospace" font-size="13.5" font-weight="700">82.65 (+3.81)</text>
+  <text x="36" y="378" fill="#6ee7b7" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700">ZeroSpine-512K (Tier-1 N=120 Suite)</text>
+  <rect x="36" y="388" width="286" height="22" rx="4" fill="#10b981"/>
+  <text x="328" y="404" fill="#6ee7b7" font-family="monospace" font-size="14" font-weight="700">84.78</text>
+  <text x="36" y="444" fill="#a7f3d0" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600">90.00% Pass@1 (108/120) · 100.28 tok/s Code</text>
+  <rect x="412" y="104" width="376" height="368" rx="12" fill="#111c2d" stroke="#24354d"/>
+  <text x="430" y="136" fill="#f8fafc" font-family="system-ui,-apple-system,sans-serif" font-size="15.5" font-weight="700">2. 512K VRAM &amp; 20x NVMe PLE I/O Fix</text>
+  <text x="430" y="156" fill="#94a3b8" font-family="system-ui,-apple-system,sans-serif" font-size="12">21.76 GB N-gram PLE demand-paging physical reads</text>
+  <text x="430" y="198" fill="#fca5a5" font-family="system-ui,-apple-system,sans-serif" font-size="12.5">Linux Default 128 KiB Readahead (42.6% hit)</text>
+  <rect x="430" y="208" width="334" height="24" rx="5" fill="#ef4444"/>
+  <text x="440" y="225" fill="#ffffff" font-family="monospace" font-size="12.5" font-weight="700">24,678.7 MiB Physical NVMe Read</text>
+  <text x="430" y="270" fill="#6ee7b7" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="700">QingBlue MADV_RANDOM + THP (97.1% hit)</text>
+  <rect x="430" y="280" width="20" height="24" rx="4" fill="#10b981"/>
+  <text x="458" y="297" fill="#6ee7b7" font-family="monospace" font-size="13.5" font-weight="700">1,234.3 MiB (-95.0% / 20.0x)</text>
+  <rect x="430" y="330" width="340" height="122" rx="9" fill="#0b1322" stroke="#1e3a5f"/>
+  <text x="444" y="356" fill="#38bdf8" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700">Single-24GB GPU Pure-VRAM Footprint</text>
+  <text x="444" y="382" fill="#e2e8f0" font-family="monospace" font-size="12.5">256K Context (262,144) : 18.92 GiB VRAM</text>
+  <text x="444" y="406" fill="#6ee7b7" font-family="monospace" font-size="12.5" font-weight="700">512K Context (524,288) : 20.08 GiB VRAM</text>
+  <text x="444" y="434" fill="#94a3b8" font-family="system-ui,-apple-system,sans-serif" font-size="12">Dual 16GB V100: 4 parallel slots @ 512K</text>
+  <rect x="806" y="104" width="376" height="368" rx="12" fill="#111c2d" stroke="#24354d"/>
+  <text x="824" y="136" fill="#f8fafc" font-family="system-ui,-apple-system,sans-serif" font-size="15.5" font-weight="700">3. Subspace Surgery &amp; 1-Cmd Turnkey</text>
+  <text x="824" y="156" fill="#94a3b8" font-family="system-ui,-apple-system,sans-serif" font-size="12">Full 38.86 GB weights + auto-built C accelerator</text>
+  <rect x="824" y="176" width="340" height="62" rx="8" fill="#0b1322" stroke="#1e293b"/>
+  <text x="838" y="199" fill="#5eead4" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="700">0.0 ms Runtime LoRA Tax · 256 Experts Intact</text>
+  <text x="838" y="221" fill="#cbd5e1" font-family="system-ui,-apple-system,sans-serif" font-size="11.5">74 Spine matrices -> Q8_0 (+462.8 MiB), 250 fused</text>
+  <rect x="824" y="250" width="340" height="62" rx="8" fill="#0b1322" stroke="#1e293b"/>
+  <text x="838" y="273" fill="#38bdf8" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="700">0.0000% 18-Lang CJK Bleed (vs 28.43% Base)</text>
+  <text x="838" y="295" fill="#cbd5e1" font-family="system-ui,-apple-system,sans-serif" font-size="11.5">k=96 coding null-space · 1.224e-16 leak · 0% OR-refusal</text>
+  <rect x="824" y="326" width="340" height="126" rx="8" fill="#091a1e" stroke="#0d9488"/>
+  <text x="838" y="352" fill="#6ee7b7" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700">1-Command Turnkey Launch (Full 38.86 GB)</text>
+  <text x="838" y="378" fill="#f8fafc" font-family="monospace" font-size="11.5">curl -fsSL https://qing.blue/assets/install.sh | bash</text>
+  <text x="838" y="404" fill="#a7f3d0" font-family="monospace" font-size="11.5">python3 qb_zerospine.py up --ctx 512k</text>
+  <text x="838" y="430" fill="#94a3b8" font-family="monospace" font-size="11.5">python3 qb_zerospine.py ollama</text>
+</svg>
