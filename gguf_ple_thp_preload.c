@@ -1,6 +1,6 @@
 /*
  * gguf_ple_thp_preload.c — Zero-patch LD_PRELOAD VMA optimizer for llama.cpp GGUF + PLE
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  *
  * Eliminates 128 KiB Linux kernel readahead thrashing (-95.0% physical NVMe reads,
  * 42.6% -> 97.1% PLE page-cache hit rate at 256K-512K context) on demand-paged

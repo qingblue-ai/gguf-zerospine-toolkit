@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 cleanroom_dataset_sanitizer.py — Zero-PII & 13-gram Benchmark Decontamination Gate
-SPDX-License-Identifier: MIT
+SPDX-License-Identifier: Apache-2.0
 
 Filters JSONL SFT/DPO/GRPO datasets before public weight baking or open-source release:
   1. Rejects rows containing private filesystem paths, RFC1918/Tailscale/Cluster IPs,

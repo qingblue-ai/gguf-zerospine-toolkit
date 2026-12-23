@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """qb_zerospine.py — 1-Command Turnkey Launcher & Hardware Optimizer for Qwen4-35B-A3B-ZeroSpine-512K.
 
-By 天青色 (QingBlue · @qingblue-ai · https://qing.blue) · SPDX-License-Identifier: Apache-2.0
+By QingBlue (@qingblue-ai · https://qing.blue) · SPDX-License-Identifier: Apache-2.0
 Zero third-party Python dependencies required.
 """
 
@@ -9,16 +9,22 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
+import http.client
 import platform
+import re
 import shutil
+import signal
+import socket
 import struct
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 MS_REPO_ID = "qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K"
-HF_REPO_ID = "qingblue/Qwen4-35B-A3B-ZeroSpine-512K"
+HF_REPO_ID = "qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K"
 SHARD1_512K = "Qwen4-35B-A3B-ZeroSpine-512K-IQ3_S-00001-of-00002.gguf"
 SHARD2_512K = "Qwen4-35B-A3B-ZeroSpine-512K-IQ3_S-00002-of-00002.gguf"
 SHARD1_256K = "Qwen4-35B-A3B-ZeroSpine-256K-IQ3_S-00001-of-00002.gguf"
@@ -175,38 +181,240 @@ def cmd_pull(workdir: Path, source: str, dry_run: bool) -> dict[str, object]:
     return {"ok": True, "mirror": eff, "healed": heal_split_shards(workdir), "preload": build_and_verify_preload(workdir)}
 
 
-def build_server_invocation(workdir: Path, *, host: str, port: int, ctx_raw: str, gate_pin: str) -> dict[str, object]:
+_SAFE_PIN_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_-]{0,127}$")
+_WEAK_PIN_WORDS = ("password", "secret", "qwerty", "admin", "apikey", "letmein", "welcome", "qingblue_pin")
+
+
+def _is_weak_cortex_pin(pin: str) -> bool:
+    if len(pin) < 20 or len(set(pin)) < 10:
+        return True
+    total = float(len(pin))
+    counts = {ch: pin.count(ch) for ch in set(pin)}
+    entropy_bits = -total * sum((cnt / total) * math.log2(cnt / total) for cnt in counts.values())
+    if entropy_bits < 72.0 or any(w in pin.lower() for w in _WEAK_PIN_WORDS):
+        return True
+    for idx in range(len(pin) - 3):
+        diffs = [ord(pin[idx + j + 1]) - ord(pin[idx + j]) for j in range(3)]
+        if diffs in ([0, 0, 0], [1, 1, 1], [-1, -1, -1]):
+            return True
+    return False
+
+
+def _is_port_bindable(bind_host: str, port_num: int) -> bool:
+    fam = socket.AF_INET6 if ":" in bind_host else socket.AF_INET
+    with socket.socket(fam, socket.SOCK_STREAM) as sock:
+        try:
+            sock.bind((bind_host, port_num))
+            return True
+        except OSError:
+            return False
+
+
+def _pick_free_upstream_port(bind_host: str, proxy_port: int, excluded: set[int] | None = None) -> int:
+    # Probe hint only: _spawn_upstream_with_toctou_retry re-picks across 6 excluded-port attempts if stolen before bind.
+    skip = set(excluded or ()) | {proxy_port}
+    candidates = list(range(proxy_port + 1, min(65536, proxy_port + 48))) + list(range(max(1024, proxy_port - 48), proxy_port))
+    for cand in candidates:
+        if cand not in skip and _is_port_bindable(bind_host, cand):
+            return cand
+    raise RuntimeError(f"NO_FREE_UPSTREAM_PORT_NEAR:{proxy_port}")
+
+
+def _spawn_upstream_with_toctou_retry(
+    base_up_cmd: list[str],
+    up_host: str,
+    proxy_port: int,
+    initial_up_port: int,
+    llama_env: dict[str, str],
+    pin: str,
+    max_attempts: int = 6,
+) -> tuple[subprocess.Popen[bytes] | None, int]:
+    excluded: set[int] = {proxy_port}
+    cur_port = initial_up_port
+    last_proc: subprocess.Popen[bytes] | None = None
+    for attempt in range(max_attempts):
+        if attempt > 0:
+            excluded.add(cur_port)
+            cur_port = _pick_free_upstream_port(up_host, proxy_port, excluded)
+        up_cmd = _rewrite_port_arg(base_up_cmd, "--port", cur_port)
+        proc = subprocess.Popen(up_cmd, env=llama_env)
+        last_proc = proc
+        if _wait_upstream_http_ready(up_host, cur_port, proc, pin):
+            time.sleep(0.05)
+            if proc.poll() is None:
+                return proc, cur_port
+        if proc.poll() is None:
+            proc.terminate()
+            proc.wait(timeout=5.0)
+    return last_proc, cur_port
+
+
+def build_server_invocation(
+    workdir: Path,
+    *,
+    host: str,
+    port: int,
+    ctx_raw: str,
+    gate_pin: str,
+    with_cortex: bool = False,
+    cortex_slots: int = 4,
+    upstream_port: int = 0,
+    verify_one_hop: bool = False,
+) -> dict[str, object]:
     hw = detect_hardware()
     ctx_tokens = parse_ctx_arg(ctx_raw, hw)
-    if host not in ("127.0.0.1", "localhost", "::1") and not gate_pin.strip():
+    is_loop = host in ("127.0.0.1", "localhost", "::1")
+    if gate_pin and (len(gate_pin) > 128 or not _SAFE_PIN_RE.fullmatch(gate_pin)):
+        raise RuntimeError("INVALID_GATE_PIN_CHARSET")
+    if not is_loop and not gate_pin:
         raise RuntimeError("NON_LOOPBACK_BIND_REQUIRES_LLAMA_GATE_PIN")
+    if with_cortex and not is_loop and _is_weak_cortex_pin(gate_pin):
+        raise RuntimeError("NON_LOOPBACK_CORTEX_REQUIRES_HIGH_ENTROPY_LLAMA_GATE_PIN")
+    if int(port) < 1024 or int(port) > 65535:
+        raise RuntimeError(f"PORT_OUT_OF_UNPRIVILEGED_RANGE:{port}")
+    if int(cortex_slots) < 1 or int(cortex_slots) > 64 or int(cortex_slots) * 512 > ctx_tokens:
+        raise RuntimeError(f"INVALID_CORTEX_SLOTS_RANGE:{cortex_slots}")
+    if int(upstream_port) != 0 and (int(upstream_port) < 1024 or int(upstream_port) > 65535 or int(upstream_port) == int(port)):
+        raise RuntimeError(f"INVALID_OR_COLLIDING_UPSTREAM_PORT:{upstream_port}")
     healed = heal_split_shards(workdir)
     preload = build_and_verify_preload(workdir)
-    cmd = [
+    eff_slots = int(cortex_slots) if with_cortex else 1
+    up_loop_host = "::1" if host == "::1" else "127.0.0.1"
+    if int(upstream_port) > 0:
+        if with_cortex and (int(upstream_port) == int(port) or not _is_port_bindable(up_loop_host, int(upstream_port))):
+            raise RuntimeError(f"INVALID_OR_COLLIDING_UPSTREAM_PORT:{upstream_port}")
+        eff_up_port = int(upstream_port)
+    else:
+        eff_up_port = _pick_free_upstream_port(up_loop_host, int(port)) if with_cortex else int(port)
+    llama_host = up_loop_host if with_cortex else host
+    llama_port = eff_up_port if with_cortex else port
+    llama_cmd = [
         str(hw["llama_server"] or "llama-server"),
         "-m", str(workdir / str(healed["primary_gguf"])),
         "--ple", str(workdir / NGRAM_FILE),
-        "--host", host, "--port", str(port),
+        "--host", llama_host, "--port", str(llama_port),
         "-ngl", "99", "--load-mode", "mmap", "--lazy-mode", "on",
         "-ot", "per_layer_token_embd=CPU", "--cache-ram", "512", "--cache-idle-slots",
         "-c", str(ctx_tokens), "--flash-attn", "on", "-ctk", "q8_0", "-ctv", "q4_0",
         "-b", "1024", "-ub", "512", "--jinja", "--metrics",
     ]
+    if with_cortex:
+        llama_cmd.extend(["-np", str(eff_slots)])
     if ctx_tokens > 262144 or bool(hw["enable_cmoe_offload"]):
-        cmd.extend(["--cmoe", "0"])
-    if host not in ("127.0.0.1", "localhost", "::1"):
-        cmd.extend(["--api-key", gate_pin.strip()])
+        llama_cmd.extend(["--cmoe", "0"])
+    if gate_pin and not is_loop and not with_cortex:
+        llama_cmd.extend(["--api-key", gate_pin])
+    snippets = {
+        "openai_base_url": f"http://{host}:{port}/v1",
+        "aider": f"OPENAI_API_BASE=http://{host}:{port}/v1 OPENAI_API_KEY=local aider --model openai/Qwen4-35B-A3B-ZeroSpine-512K",
+        "curl": f"curl -s http://{host}:{port}/v1/models",
+    }
+    if not with_cortex:
+        return {
+            "ok": True,
+            "ctx_tokens": ctx_tokens,
+            "cortex_enabled": False,
+            "preload_so": preload.get("preload_so", ""),
+            "command": llama_cmd,
+            "agent_snippets": snippets,
+        }
+    cortex_py = workdir / "qb_cortex_lite.py"
+    if not cortex_py.is_file():
+        raise RuntimeError(f"MISSING_CORTEX_LITE_SIDECAR:{cortex_py}")
+    cortex_cmd = [
+        sys.executable,
+        str(cortex_py),
+        "serve",
+        "--host", host,
+        "--port", str(port),
+        "--upstream-host", up_loop_host,
+        "--upstream-port", str(eff_up_port),
+        "--slots", str(eff_slots),
+        "--ctx", str(ctx_tokens),
+    ]
+    if verify_one_hop:
+        cortex_cmd.append("--verify-one-hop")
     return {
         "ok": True,
         "ctx_tokens": ctx_tokens,
+        "cortex_enabled": True,
+        "cortex_slots": eff_slots,
+        "upstream_host": up_loop_host,
+        "upstream_port": eff_up_port,
         "preload_so": preload.get("preload_so", ""),
-        "command": cmd,
-        "agent_snippets": {
-            "openai_base_url": f"http://{host}:{port}/v1",
-            "aider": f"OPENAI_API_BASE=http://{host}:{port}/v1 OPENAI_API_KEY=local aider --model openai/Qwen4-35B-A3B-ZeroSpine-512K",
-            "curl": f"curl -s http://{host}:{port}/v1/models",
-        },
+        "upstream_command": llama_cmd,
+        "cortex_command": cortex_cmd,
+        "command": cortex_cmd,
+        "agent_snippets": snippets,
     }
+
+
+def _wait_upstream_http_ready(host: str, port: int, proc: subprocess.Popen[bytes], gate_pin: str, timeout_sec: float = 180.0) -> bool:
+    deadline = time.monotonic() + timeout_sec
+    hdrs = {"Authorization": f"Bearer {gate_pin}"} if gate_pin else {}
+    while time.monotonic() < deadline:
+        if proc.poll() is not None:
+            return False
+        conn = http.client.HTTPConnection(host, port, timeout=0.5)
+        try:
+            conn.request("GET", "/health", headers=hdrs)
+            resp = conn.getresponse()
+            resp.read()
+            if resp.status in (200, 503) and proc.poll() is None:
+                return True
+        except OSError:
+            time.sleep(0.1)
+        finally:
+            conn.close()
+    return False
+
+
+def _rewrite_port_arg(cmd: list[str], flag: str, new_port: int) -> list[str]:
+    out = list(cmd)
+    if flag in out:
+        idx = out.index(flag)
+        if idx + 1 < len(out):
+            out[idx + 1] = str(new_port)
+    return out
+
+
+def run_with_cortex_supervisor(plan: dict[str, object], llama_env: dict[str, str], cortex_env: dict[str, str]) -> int:
+    up_host = str(plan.get("upstream_host", "127.0.0.1"))
+    proxy_port = int(list(plan["cortex_command"])[list(plan["cortex_command"]).index("--port") + 1])  # type: ignore[arg-type]
+    cur_up_port = int(plan["upstream_port"])  # type: ignore[arg-type]
+    pin = cortex_env.get("LLAMA_GATE_PIN", "")
+    if pin:
+        llama_env = {**llama_env, "LLAMA_API_KEY": pin}
+    up_proc: subprocess.Popen[bytes] | None = None
+    cx_proc: subprocess.Popen[bytes] | None = None
+    def _terminate_all(*_sig: object) -> None:
+        for child in (cx_proc, up_proc):
+            if child is not None and child.poll() is None:
+                child.terminate()
+    signal.signal(signal.SIGINT, _terminate_all)
+    signal.signal(signal.SIGTERM, _terminate_all)
+    try:
+        up_proc, cur_up_port = _spawn_upstream_with_toctou_retry(
+            list(plan["upstream_command"]),  # type: ignore[arg-type]
+            up_host,
+            proxy_port,
+            cur_up_port,
+            llama_env,
+            pin,
+        )
+        if up_proc is None or up_proc.poll() is not None:
+            return int(up_proc.wait() or 1) if up_proc is not None else 1
+        cx_cmd = _rewrite_port_arg(list(plan["cortex_command"]), "--upstream-port", cur_up_port)  # type: ignore[arg-type]
+        cx_proc = subprocess.Popen(cx_cmd, env=cortex_env)
+        while True:
+            up_rc = up_proc.poll()
+            cx_rc = cx_proc.poll()
+            if up_rc is not None or cx_rc is not None:
+                _terminate_all()
+                return int(cx_rc if cx_rc is not None else (up_rc or 0))
+            time.sleep(0.2)
+    finally:
+        _terminate_all()
 
 
 def cmd_ollama(workdir: Path, model_tag: str, dry_run: bool) -> dict[str, object]:
@@ -232,6 +440,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--host", default=os.environ.get("BIND_HOST", "127.0.0.1"))
     ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")))
     ap.add_argument("--ollama-tag", default="qingblue-zerospine-512k")
+    ap.add_argument("--with-cortex", action="store_true", help="Enable zero-dependency Cortex-Lite KV splice & answer_room sidecar")
+    ap.add_argument("--cortex-slots", type=int, default=4)
+    ap.add_argument("--upstream-port", type=int, default=0)
+    ap.add_argument("--verify-one-hop", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
     wdir = Path(args.dir).expanduser().resolve()
@@ -253,19 +465,33 @@ def main(argv: list[str] | None = None) -> int:
     if args.action == "doctor":
         shards_ok = (wdir / NGRAM_FILE).is_file() and ((wdir / SHARD1_512K).is_file() or (wdir / SHARD1_256K).is_file())
         healed = heal_split_shards(wdir) if shards_ok else {"weights_downloaded": False}
-        print(json.dumps({"ok": True, "hardware": detect_hardware(), "preload": build_and_verify_preload(wdir), "shards": healed}, ensure_ascii=False, indent=2))
+        cortex_ok = (wdir / "qb_cortex_lite.py").is_file()
+        print(json.dumps({"ok": True, "hardware": detect_hardware(), "preload": build_and_verify_preload(wdir), "shards": healed, "cortex_lite_ready": cortex_ok}, ensure_ascii=False, indent=2))
         return 0
-    plan = build_server_invocation(wdir, host=args.host, port=args.port, ctx_raw=args.ctx, gate_pin=os.environ.get("LLAMA_GATE_PIN", ""))
+    plan = build_server_invocation(
+        wdir,
+        host=args.host,
+        port=args.port,
+        ctx_raw=args.ctx,
+        gate_pin=os.environ.get("LLAMA_GATE_PIN", ""),
+        with_cortex=bool(args.with_cortex),
+        cortex_slots=int(args.cortex_slots),
+        upstream_port=int(args.upstream_port),
+        verify_one_hop=bool(args.verify_one_hop),
+    )
     if args.dry_run:
         print(json.dumps(plan, ensure_ascii=False, indent=2))
         return 0
-    env = os.environ.copy()
-    env.update({"GGUF_PLE_MADV_RANDOM": "1", "GGUF_THP_MADVISE": "1", "MALLOC_ARENA_MAX": "2"})
+    base_env = os.environ.copy()
+    llama_env = base_env.copy()
+    llama_env.update({"GGUF_PLE_MADV_RANDOM": "1", "GGUF_THP_MADVISE": "1", "MALLOC_ARENA_MAX": "2"})
     if plan["preload_so"]:
-        env["LD_PRELOAD"] = str(plan["preload_so"])
+        llama_env["LD_PRELOAD"] = str(plan["preload_so"])
     print(json.dumps(plan["agent_snippets"], ensure_ascii=False, indent=2), flush=True)
+    if plan.get("cortex_enabled"):
+        return run_with_cortex_supervisor(plan, llama_env, base_env)
     cmd_list = list(plan["command"])  # type: ignore[arg-type]
-    os.execvpe(cmd_list[0], cmd_list, env)
+    os.execvpe(cmd_list[0], cmd_list, llama_env)
     return 0
 
 

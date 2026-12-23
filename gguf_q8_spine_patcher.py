@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 gguf_q8_spine_patcher.py — O(1)-RAM Streaming GGUF v3 Q8_0-Spine Tangent Baker
-SPDX-License-Identifier: MIT
+SPDX-License-Identifier: Apache-2.0
 
 Bakes high-rank LoRA adapters (e.g., r=96) directly into always-active Q8_0 Spine
 tensors of a mixed-precision MoE GGUF v3 file in O(1) host memory, guaranteeing:
