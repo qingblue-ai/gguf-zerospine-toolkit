@@ -11,7 +11,7 @@ tags: [qwen4, gguf, llama.cpp, 512k, cortex-lite, nvme, thp, preload, qingblue]
 
 **By QingBlue ([@qingblue-ai](https://github.com/qingblue-ai) · [https://qing.blue](https://qing.blue))** · **Apache-2.0**
 
-Companion neuro-symbolic & production systems toolkit for the full 38.86 GB flagship [**`qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K`**](https://modelscope.cn/models/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K) ([GitHub](https://github.com/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K) · [Hugging Face](https://huggingface.co/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K) · [**M09 Central-Brain Monograph ->**](./docs/en/M09-cortex-lite-kv-splice-exoskeleton.md) · [**Bundled Monographs (EN) ->**](./docs/en/INDEX.md) · [**Monographs (ZH) ->**](./docs/zh/INDEX.md) · [**Full 1+14 Web Suite ->**](https://qing.blue/blog/monographs/)).
+Companion neuro-symbolic & production systems toolkit for the full 38.86 GB flagship [**`qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K`**](https://modelscope.cn/models/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K) ([GitHub](https://github.com/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K) · [Hugging Face](https://huggingface.co/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K) · [**M09 Central-Brain Monograph ->**](./docs/en/M09-cortex-lite-kv-splice-exoskeleton.md) · [**Bundled Monographs (EN) ->**](./docs/en/INDEX.md) · [**Monographs (ZH) ->**](./docs/zh/INDEX.md) · [**Chinese Edition (`README_ZH.md`) ->**](./README_ZH.md) · [**Full 1+14 Web Suite ->**](https://qing.blue/blog/monographs/)).
 
 ![QingBlue Qwen4-35B-A3B-ZeroSpine-512K Benchmarks](./assets/zerospine-512k-hero-benchmarks.svg)
 

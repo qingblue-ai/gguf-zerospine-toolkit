@@ -1,27 +1,34 @@
-# gguf-zerospine-toolkit（青蓝 QingBlue 官方中文文档）
-### GGUF v3 零内存开销 `Q8_0` 脊柱流式手术器 + Linux `llama.cpp --ple` `MADV_RANDOM` 20 倍 SSD 减负预加载库 + 13-gram 净室去污工具包
+---
+tasks:
+- text-generation
+license: Apache License 2.0
+language: [zh, en]
+tags: [qwen4, gguf, llama.cpp, 512k, cortex-lite, nvme, thp, preload, qingblue]
+---
 
-**出品：青蓝 (QingBlue · [@qingblue-ai](https://github.com/qingblue-ai) · [qing.blue](https://qing.blue))** · **Apache-2.0**
+# gguf-zerospine-toolkit (v1.3.0 · 可发布中央大脑外骨骼与 7×24 生产系统加速工具箱)
+### 零依赖 `Cortex-Lite v1.3.1` 同槽外骨骼 (`qb_cortex_lite.py`) · `--ple` `20.0x` 固态读放大抑制 (`gguf_ple_thp_preload.c`) · `O(1)` 内存 `Q8_0` 脊柱烘焙器与 `qb_zerospine.py` 一键自适应启动器
 
-**语言**：[**English (`README.md`)**](./README.md) | **简体中文** · [**▶ YouTube 96 秒原理拆解 (EN) →**](https://youtu.be/HKHZ6yNiJ9I) · [**▶ 抖音中文竖屏实测解说 →**](https://www.douyin.com/video/7718471746860485929)
+**出品：QingBlue ([@qingblue-ai](https://github.com/qingblue-ai) · [https://qing.blue](https://qing.blue))** · **Apache-2.0**
 
-配套旗舰模型：[**`qingblue-ai/Qwen4-35B-A3B-ZeroSpine-256K`**](https://huggingface.co/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-256K) · 在线显存计算器：[**Interactive 256K–512K VRAM Workbench**](https://huggingface.co/spaces/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-Demo)
+[**ModelScope 官方仓 →**](https://modelscope.cn/models/qingblue-ai/gguf-zerospine-toolkit) · [**512K 完整旗舰主仓 `Qwen4-35B-A3B-ZeroSpine-512K` →**](https://modelscope.cn/models/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K) · [**GitHub 源码仓 →**](https://github.com/qingblue-ai/gguf-zerospine-toolkit) · [**Hugging Face 仓 →**](https://huggingface.co/qingblue-ai/gguf-zerospine-toolkit) · [**M09 外骨骼单行本 →**](./docs/zh/M09-cortex-lite-kv-splice-exoskeleton.md) · [**内置单行本索引 (`docs/zh/INDEX.md`) →**](./docs/zh/INDEX.md) · [**1+14 官网技术专栏 →**](https://qing.blue/blog/monographs/) · [**English (`README_EN.md`) →**](./README_EN.md)
 
-![QingBlue ZeroSpine Benchmarks & PLE Read Amplification](./assets/zerospine-hero-benchmarks.svg)
+![QingBlue Qwen4-35B-A3B-ZeroSpine-512K Benchmarks](./assets/zerospine-512k-hero-benchmarks.svg)
 
-## 一、 解决哪两大底层痛点？
-
-1. **根治 `llama.cpp --ple` 触发的 Linux 内核 `128 KiB` 顺序预读狂读固态硬盘（物理读取暴降 `95.00%` / `20.0x`）**：当 `llama.cpp` 以 `mmap` (`--lazy-mode on`) 按需分页加载 `20.27 GiB` 的 `--ple` 词表时，稀疏 Token 缺页中断会误导 Linux `mm/readahead.c` 每次预读 `128 KiB`（32 页），导致单轮 `256K` 推理狂读 **`24,678.72 MiB` NVMe 固态数据**（页缓存命中率仅 `42.62%`）。本仓 `180` 行 C 语言 `gguf_ple_thp_preload.c` 通过 `LD_PRELOAD` 精准对 `*-ngram-*.gguf` 施加 `POSIX_FADV_RANDOM + MADV_RANDOM`，并对大块匿名 KV 内存池开启 `2 MiB` 透明大页（`MADV_HUGEPAGE`），**无需修改 `llama.cpp` 一行源码**即可将物理读压降至 **`1,234.30 MiB`**（命中率升至 **`97.14%`**）。
-2. **O(1) 内存流式烘焙 GGUF v3 `Q8_0` 脊柱与代码零空间输出头**：`gguf_q8_spine_patcher.py` 逐张量流式重写 GGUF v3，将 `74` 个核心脊柱矩阵升维至 `Q8_0` 并原位融合 `r=96` LoRA 增量，同时保持 `256` 个 `IQ3_S` 路由专家 **0 字节改动**。
-
-## 二、 30 秒编译与使用
+## 一、 一键开箱与编译启用
 
 ```bash
-# 1. 编译 C 预加载加速库 libgguf_ple_thp_preload.so
-make
-
-# 2. 挂载预加载库启动 256K-512K llama-server（即插即用，通杀所有 llama.cpp --ple 模型！）
-LD_PRELOAD=./libgguf_ple_thp_preload.so ./run_llama_server_512k.sh
+curl -fsSL https://qing.blue/assets/install.sh | bash
+# 或在本仓库目录内直接编译 C 预加载加速库并启动 512K + Cortex-Lite v1.3.1 单跳自修：
+make && python3 qb_zerospine.py up --ctx 512k --with-cortex --verify-one-hop
 ```
 
-向上游 `llama.cpp` 提交原生 `MADV_RANDOM` 补丁的最小改动方案详见 [`LLAMACPP_UPSTREAM_PR.md`](./LLAMACPP_UPSTREAM_PR.md)。
+## 二、 核心系统组件与实测收益矩阵
+
+| 核心组件 | 原始瓶颈 | `gguf-zerospine-toolkit` 物理根治机制 | 实盘验真收益 |
+| :--- | :--- | :--- | :--- |
+| **`qb_cortex_lite.py` (`v1.3.1`)** | 裸跑进位漂移 (`78.13%`)、长思考挤压输出、公开样例0失分 | 零依赖同槽 `Token-198` `bwrap` 算术热拼接 + 零真值公开样例冒烟单跳有界自修 | **算术 `96.88%`、`HE+ 93.29%`、`LCBv6 61.22%` (`Easy 100.0%`)、`RULER 512K 100.0%` (`509.60x`)** |
+| **`gguf_ple_thp_preload.c`** | Linux 默认顺序预读导致 `256K` 物理读取 `24,678.72 MiB` | `LD_PRELOAD` 对 `ngram-` VMA 注入 `MADV_RANDOM` 并对计算区启用 `2 MiB` 大页（严格校验 `! -L` / 同 UID / `022`） | **物理固态读取压降至 `1,234.30 MiB`（`-95.00%` / `20.0x`，命中率 `97.14%`）** |
+| **`gguf_q8_spine_patcher.py`** | 运行期挂载双 `--lora` 损耗 `-10~14 tok/s` | `O(1)` 内存流式将 `74` 个常驻脊柱矩阵升维至 `Q8_0` 原位融合，`256` 专家零改动 | **`0.0 ms` LoRA 损耗、`100.28 tok/s`、Tier-1 `84.78` OEC** |
+| **`qb_zerospine.py`** | 手敲 12 项参数、分片软链易漏、端口竞态抢占 | 硬件显存自动探针、分片软链自愈、无依赖原生 HTTPS Range 断点续传与 `>=72-bit` 鉴权护栏 | **6 步手工操作收敛为 1 条命令** |
+| **`cleanroom_dataset_sanitizer.py`** | 评测集 13-gram 污染与高熵凭据/内网拓扑误泄 | 精确 `13-gram` 去污 + 香农熵凭据隔离 + OPSEC 净室扫描 | **`371,529+` 13-gram 零碰撞 (`0.00%`)** |

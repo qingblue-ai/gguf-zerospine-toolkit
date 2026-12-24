@@ -5,25 +5,20 @@ set -euo pipefail
 TARGET_DIR="${QB_ZEROSPINE_DIR:-./Qwen4-35B-A3B-ZeroSpine-512K}"
 MIRROR="${QB_MIRROR:-auto}"
 ACTION="${QB_ACTION:-doctor}"
+_qb_fetch() {
+  curl -fsSL --connect-timeout 6 "https://qing.blue/assets/$1" -o "./$1" 2>/dev/null \
+    || curl -fsSL --connect-timeout 8 "https://modelscope.cn/models/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K/resolve/master/$1" -o "./$1" 2>/dev/null \
+    || curl -fsSL "https://raw.githubusercontent.com/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K/main/$1" -o "./$1"
+}
 mkdir -p "$TARGET_DIR"
 cd "$TARGET_DIR"
 echo "[QingBlue] Preparing Qwen4-35B-A3B-ZeroSpine-512K workspace in $(pwd) ..."
-if [[ ! -f "./qb_zerospine.py" ]]; then
-  curl -fsSL "https://raw.githubusercontent.com/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K/main/qb_zerospine.py" -o ./qb_zerospine.py
-  chmod 0755 ./qb_zerospine.py
-fi
-if [[ ! -f "./qb_cortex_lite.py" ]]; then
-  curl -fsSL "https://raw.githubusercontent.com/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K/main/qb_cortex_lite.py" -o ./qb_cortex_lite.py
-  chmod 0755 ./qb_cortex_lite.py
-fi
-if [[ ! -f "./gguf_ple_thp_preload.c" ]]; then
-  curl -fsSL "https://raw.githubusercontent.com/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K/main/gguf_ple_thp_preload.c" -o ./gguf_ple_thp_preload.c
-fi
+for _f in qb_zerospine.py qb_cortex_lite.py gguf_ple_thp_preload.c; do
+  if [[ ! -f "./$_f" ]]; then _qb_fetch "$_f"; fi
+done
+chmod 0755 ./qb_zerospine.py ./qb_cortex_lite.py
 python3 ./qb_zerospine.py build-preload --dir .
 if [[ "$ACTION" == "pull" || "$ACTION" == "up" ]]; then
-  if ! command -v modelscope >/dev/null 2>&1 && [[ "$MIRROR" != "hf" ]]; then
-    python3 -m pip install -q -U modelscope
-  fi
   python3 ./qb_zerospine.py pull --dir . --mirror "$MIRROR"
 fi
 python3 ./qb_zerospine.py doctor --dir .

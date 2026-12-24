@@ -6,7 +6,7 @@ tags: [qwen4, moe, gguf, 512k, benchmarks, monographs, qingblue]
 
 # QingBlue `Qwen4-35B-A3B-ZeroSpine-512K`（v1.3.0）· 1+14 全量优化项技术单行本总目录
 
-[<- 返回仓库主文档](../../README.md) · [English Monograph Index (EN) ->](../en/INDEX.md) · [ModelScope 魔搭完整仓](https://modelscope.cn/models/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K) · [Hugging Face 完整权重仓](https://huggingface.co/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K) · [官网双语技术专栏](https://qing.blue/blog/monographs/)
+[<- 返回仓库主文档](../../README_ZH.md) · [English Monograph Index (EN) ->](../en/INDEX.md) · [ModelScope 魔搭完整仓](https://modelscope.cn/models/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K) · [Hugging Face 完整权重仓](https://huggingface.co/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K) · [官网双语技术专栏](https://qing.blue/blog/monographs/)
 
 本配套仓库（`gguf-zerospine-toolkit`）已就地内置与本组件直接对应的 `6` 篇技术单行本；完整 `1+14` 全栈十四篇论文级单行本合集请查阅旗舰主仓 [`qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K`](https://github.com/qingblue-ai/Qwen4-35B-A3B-ZeroSpine-512K) 或官网专栏 [`https://qing.blue/blog/monographs/`](https://qing.blue/blog/monographs/)。
 
